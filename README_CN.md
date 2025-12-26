@@ -19,7 +19,7 @@ golang服务的整洁架构模板
 [![Metrics](https://img.shields.io/badge/Prometheus-Metrics%20Integration-blue)](https://github.com/ansrivas/fiberprometheus)
 [![Testing](https://img.shields.io/badge/Testify-Testing%20Framework-blue)](https://github.com/stretchr/testify)
 [![Mocking](https://img.shields.io/badge/Mock-Mocking%20Library-blue)](https://go.uber.org/mock)
-
+ 
 ## 综述
 
 模板的目的为了展示：
@@ -38,7 +38,7 @@ golang服务的整洁架构模板
 - AMQP RPC（基于 RabbitMQ 作为传输）
 - NATS RPC（基于 NATS 作为传输）
 - gRPC（基于 protobuf 的 [gRPC](https://grpc.io/) 框架）
-- REST API（基于 [Fiber](https://github.com/gofiber/fiber) 框架）
+- REST API（基于 [Hertz](https://github.com/cloudwego/hertz) 框架）
 
 ## 内容
 
@@ -156,7 +156,7 @@ go run -tags migrate ./cmd/app
 
 - AMQP RPC（基于 RabbitMQ 作为传输）
 - gRPC（基于 protobuf 的 [gRPC](https://grpc.io/) 框架）
-- REST API（基于 [Fiber](https://github.com/gofiber/fiber) 框架）
+- REST API（基于 [Hertz](https://github.com/cloudwego/hertz) 框架）
 
 服务器路由器以相同的风格编写：
 
