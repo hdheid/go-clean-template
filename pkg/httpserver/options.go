@@ -15,6 +15,13 @@ func Port(port string) Option {
 	}
 }
 
+// MetricsPort -.
+func MetricsPort(port string) Option {
+	return func(s *Server) {
+		s.metricsAddress = net.JoinHostPort("", port)
+	}
+}
+
 // Prefork -.
 func Prefork(prefork bool) Option {
 	return func(s *Server) {

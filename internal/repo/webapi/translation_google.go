@@ -1,8 +1,6 @@
 package webapi
 
 import (
-	"fmt"
-
 	translator "github.com/Conight/go-googletrans"
 	"github.com/evrone/go-clean-template/internal/entity"
 )
@@ -26,14 +24,14 @@ func New() *TranslationWebAPI {
 
 // Translate -.
 func (t *TranslationWebAPI) Translate(translation entity.Translation) (entity.Translation, error) {
-	trans := translator.New(t.conf)
-
-	result, err := trans.Translate(translation.Original, translation.Source, translation.Destination)
-	if err != nil {
-		return entity.Translation{}, fmt.Errorf("TranslationWebAPI - Translate - trans.Translate: %w", err)
-	}
-
-	translation.Translation = result.Text
+	//trans := translator.New(t.conf)
+	//
+	//result, err := trans.Translate(translation.Original, translation.Source, translation.Destination)
+	//if err != nil {
+	//	return entity.Translation{}, fmt.Errorf("TranslationWebAPI - Translate - trans.Translate: %w", err)
+	//}
+	//
+	//translation.Translation = result.Text
 
 	return translation, nil
 }

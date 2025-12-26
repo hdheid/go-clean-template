@@ -4,6 +4,7 @@ import (
 	"fmt"
 
 	"github.com/caarlos0/env/v11"
+	"github.com/ilyakaznacheev/cleanenv"
 )
 
 type (
@@ -13,6 +14,7 @@ type (
 		HTTP    HTTP
 		Log     Log
 		PG      PG
+		MySql   MySql
 		GRPC    GRPC
 		RMQ     RMQ
 		NATS    NATS
@@ -29,6 +31,7 @@ type (
 	// HTTP -.
 	HTTP struct {
 		Port           string `env:"HTTP_PORT,required"`
+		MetricsPort    string `env:"HTTP_METRICS_PORT,required"`
 		UsePreforkMode bool   `env:"HTTP_USE_PREFORK_MODE" envDefault:"false"`
 	}
 
@@ -39,6 +42,12 @@ type (
 
 	// PG -.
 	PG struct {
+		PoolMax int    `env:"PG_POOL_MAX,required"`
+		URL     string `env:"PG_URL,required"`
+	}
+
+	// MySql -.
+	MySql struct {
 		PoolMax int    `env:"PG_POOL_MAX,required"`
 		URL     string `env:"PG_URL,required"`
 	}
@@ -75,8 +84,13 @@ type (
 // NewConfig returns app config.
 func NewConfig() (*Config, error) {
 	cfg := &Config{}
-	if err := env.Parse(cfg); err != nil {
-		return nil, fmt.Errorf("config error: %w", err)
+
+	err := cleanenv.ReadConfig(".env", cfg)
+	if err != nil {
+		fmt.Printf("Error reading config file: %v\n", err)
+		if err := env.Parse(cfg); err != nil {
+			return nil, fmt.Errorf("config error: %w", err)
+		}
 	}
 
 	return cfg, nil

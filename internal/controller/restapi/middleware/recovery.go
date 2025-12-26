@@ -1,38 +1,41 @@
 package middleware
 
 import (
+	"context"
 	"fmt"
-	"runtime/debug"
 	"strings"
 
+	"github.com/cloudwego/hertz/pkg/app"
+	"github.com/cloudwego/hertz/pkg/app/middlewares/server/recovery"
+	"github.com/cloudwego/hertz/pkg/protocol/consts"
 	"github.com/evrone/go-clean-template/pkg/logger"
-	"github.com/gofiber/fiber/v2"
-	fiberRecover "github.com/gofiber/fiber/v2/middleware/recover"
 )
 
-func buildPanicMessage(ctx *fiber.Ctx, err interface{}) string {
+func buildPanicMessage(ctx *app.RequestContext, err interface{}, stack []byte) string {
 	var result strings.Builder
 
-	result.WriteString(ctx.IP())
+	result.WriteString(ctx.ClientIP())
 	result.WriteString(" - ")
-	result.WriteString(ctx.Method())
+	result.WriteString(string(ctx.Method()))
 	result.WriteString(" ")
-	result.WriteString(ctx.OriginalURL())
+	result.WriteString(ctx.Request.URI().String())
 	result.WriteString(" PANIC DETECTED: ")
-	result.WriteString(fmt.Sprintf("%v\n%s\n", err, debug.Stack()))
+	result.WriteString(fmt.Sprintf("%v\n%s\n", err, string(stack)))
 
 	return result.String()
 }
 
-func logPanic(l logger.Interface) func(c *fiber.Ctx, err interface{}) {
-	return func(ctx *fiber.Ctx, err interface{}) {
-		l.Error(buildPanicMessage(ctx, err))
-	}
-}
+// Recovery 中间件
+func Recovery(l logger.Interface) app.HandlerFunc {
+	return recovery.Recovery(recovery.WithRecoveryHandler(
+		func(c context.Context, ctx *app.RequestContext, err interface{}, stack []byte) {
+			// 1. 记录日志
+			l.Error(buildPanicMessage(ctx, err, stack))
 
-func Recovery(l logger.Interface) func(c *fiber.Ctx) error {
-	return fiberRecover.New(fiberRecover.Config{
-		EnableStackTrace:  true,
-		StackTraceHandler: logPanic(l),
-	})
+			// 2. 返回 500 错误
+			ctx.AbortWithStatusJSON(consts.StatusInternalServerError, map[string]string{
+				"error": "Internal Server Error",
+			})
+		},
+	))
 }

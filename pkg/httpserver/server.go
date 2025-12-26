@@ -6,9 +6,10 @@ import (
 	"errors"
 	"time"
 
+	"github.com/cloudwego/hertz/pkg/app/server"
+	"github.com/cloudwego/hertz/pkg/common/config"
 	"github.com/evrone/go-clean-template/pkg/logger"
-	"github.com/goccy/go-json"
-	"github.com/gofiber/fiber/v2"
+	hertzprom "github.com/hertz-contrib/monitor-prometheus"
 	"golang.org/x/sync/errgroup"
 )
 
@@ -24,10 +25,11 @@ type Server struct {
 	ctx context.Context
 	eg  *errgroup.Group
 
-	App    *fiber.App
+	App    *server.Hertz
 	notify chan error
 
 	address         string
+	metricsAddress  string
 	prefork         bool
 	readTimeout     time.Duration
 	writeTimeout    time.Duration
@@ -58,13 +60,23 @@ func New(l logger.Interface, opts ...Option) *Server {
 		opt(s)
 	}
 
-	app := fiber.New(fiber.Config{
-		Prefork:      s.prefork,
-		ReadTimeout:  s.readTimeout,
-		WriteTimeout: s.writeTimeout,
-		JSONDecoder:  json.Unmarshal,
-		JSONEncoder:  json.Marshal,
-	})
+	var op = []config.Option{
+		server.WithHostPorts(s.address),
+		server.WithReadTimeout(s.readTimeout),
+		server.WithWriteTimeout(s.writeTimeout),
+	}
+
+	if s.metricsAddress != "" { // 开启 metrics server
+		op = append(op, server.WithTracer(
+			hertzprom.NewServerTracer(
+				s.metricsAddress,
+				"/metrics",
+				hertzprom.WithDisableServer(false),
+			),
+		))
+	}
+
+	app := server.New(op...)
 
 	s.App = app
 
@@ -74,7 +86,7 @@ func New(l logger.Interface, opts ...Option) *Server {
 // Start -.
 func (s *Server) Start() {
 	s.eg.Go(func() error {
-		err := s.App.Listen(s.address)
+		err := s.App.Run()
 		if err != nil {
 			s.notify <- err
 
@@ -98,7 +110,9 @@ func (s *Server) Notify() <-chan error {
 func (s *Server) Shutdown() error {
 	var shutdownErrors []error
 
-	err := s.App.ShutdownWithTimeout(s.shutdownTimeout)
+	ctx, cancel := context.WithTimeout(context.Background(), s.shutdownTimeout)
+	defer cancel()
+	err := s.App.Shutdown(ctx)
 	if err != nil && !errors.Is(err, context.Canceled) {
 		s.logger.Error(err, "restapi server - Server - Shutdown - s.App.ShutdownWithTimeout")
 
